@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+
+- Pause the extra uniform-slot workaround after EA's patch. The first five native uniform slots
+  still work normally; attempting a sixth or later now opens an explanatory notice without
+  changing the team.
+- Pause stock-uniform importing in both the Studio connection and EA save flow while a replacement
+  approach is being developed. Previously stored selections remain saved but are not applied.
+
 ## v0.7.1 — 2026-08-25
 
 ### Fixes

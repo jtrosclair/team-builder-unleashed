@@ -23,7 +23,7 @@ Built by TeamCrafters. Not affiliated with, endorsed by, or associated with Elec
 
 The Studio is where you make changes. The extension is the small connection between the Studio and
 EA Team Builder. It shows a compact list of changes ready for your next save in the top-left corner
-of Team Builder, where you can turn an individual stadium, mascot, or uniform change on or off.
+of Team Builder, where you can turn an individual stadium or mascot change on or off.
 
 Use the Studio's plain-language guides whenever you need help:
 [Team Builder Unleashed Help](https://www.teamcrafters.net/team-builder-unleashed/help).
@@ -145,11 +145,11 @@ not reliably appear unless EA reloads the refreshed TeamCrafters preset.
 
 ## Uniforms
 
-Choose uniform overrides in the CFB 27 Studio's **Uniforms** tab, then save normally in Team
-Builder. Read the [uniform guide](https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/uniforms)
-before saving: an override replaces every uniform on your team with the selected real team's
-uniforms, and EA may patch this behavior at any time. The extension shows any staged override and
-lets you turn it off or remove it safely.
+Uniform importing and extra uniform slots are temporarily paused after an EA patch. The extension
+does not advertise uniform-import support and will not apply a previously staged uniform override
+when you save. Existing stored selections are retained for now so they can be recovered if support
+returns. Follow the [TeamCrafters uniform update](https://x.com/teamcrafters_fb/status/2092436446892249417?s=46)
+for progress.
 
 ## Troubleshooting
 
@@ -223,8 +223,8 @@ closure-bound and effectively unreachable in the production build). It:
 | `csv-export.js` | isolated | classic-roster pages | The reverse — normalized roster to CSV, reusing `csv-import.js`'s tables so the two can't drift |
 | `cfb27-position-ovr-calculator.js` | — | — | Archetype-weighted OVR calculation used by the Studio bridge |
 | `sample-roster.csv` | — | — | Complete 85-player sample, generated from the base template |
-| `uniform-build.js` | — | — | Converts catalog uniforms into EA's payload shape for the save bridge |
-| `uniform-catalog.json` | — | — | 150 selectable groups / 1,167 uniforms decoded from CFB 27 |
+| `uniform-build.js` | — | — | Dormant uniform conversion code retained while importing is paused |
+| `uniform-catalog.json` | — | — | Dormant decoded uniform catalog retained while importing is paused |
 | `base-template/` | — | — | A real EA preset (Cupcake) used as the merge base |
 | `reference/` | — | — | EA head catalog + sample team payload, reference only |
 

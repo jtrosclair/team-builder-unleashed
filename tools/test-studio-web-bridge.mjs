@@ -257,36 +257,33 @@ assert.ok(
   "the studio advertises body-type appearance support",
 );
 assert.ok(
-  ready.payload.capabilities.includes("uniforms.override"),
-  "the studio advertises uniform override support",
+  !ready.payload.capabilities.includes("uniforms.override"),
+  "the studio does not advertise paused uniform importing",
 );
 
 test.dispatch("TC_STUDIO_GET_UNIFORM_OVERRIDE", {}, "uniform-read");
-const uniforms = await test.waitFor("TC_STUDIO_UNIFORM_OVERRIDE", "uniform-read");
-assert.equal(uniforms.payload.selection, null);
+const uniformReadError = await test.waitFor("TC_STUDIO_ERROR", "uniform-read");
 assert.equal(
-  uniforms.payload.catalog,
-  undefined,
-  "the web catalog is loaded from R2 rather than the extension",
+  uniformReadError.payload.code,
+  "FEATURE_UNAVAILABLE",
+  "paused uniform selections cannot be read through an older studio client",
 );
 
 test.dispatch(
   "TC_STUDIO_SAVE_UNIFORM_OVERRIDE",
   {
-    expectedRevision: uniforms.payload.revision,
+    expectedRevision: "paused-feature",
     teamName: "Bridge University",
   },
   "uniform-save",
 );
-const savedUniforms = await test.waitFor(
-  "TC_STUDIO_UNIFORM_OVERRIDE",
-  "uniform-save",
+const uniformSaveError = await test.waitFor("TC_STUDIO_ERROR", "uniform-save");
+assert.equal(
+  uniformSaveError.payload.code,
+  "FEATURE_UNAVAILABLE",
+  "paused uniform selections cannot be saved through an older studio client",
 );
-assert.deepEqual(savedUniforms.payload.selection, {
-  teamName: "Bridge University",
-  uniformCount: 2,
-});
-assert.equal(test.uniformOverride.teamName, "Bridge University");
+assert.equal(test.uniformOverride, undefined);
 
 test.dispatch("TC_STUDIO_GET_WORKSPACE", {}, "workspace");
 const workspace = await test.waitFor("TC_STUDIO_WORKSPACE", "workspace");
