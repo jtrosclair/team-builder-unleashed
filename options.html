@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Team Builder Unleashed — TeamCrafters</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 720px;
+      min-height: 100vh;
+      margin: 0;
+      background: #0f1219;
+      color: #f7f9fc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    header { border-bottom: 1px solid #334155; background: #111827; }
+    .header-inner, main { width: min(100% - 48px, 960px); margin: 0 auto; }
+    .header-inner { display: flex; align-items: center; gap: 12px; padding: 18px 0; }
+    header img { width: 36px; height: 36px; border-radius: 8px; }
+    .brand-kicker { margin: 0 0 3px; color: #60a5fa; font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
+    main { padding: 32px 0 48px; }
+    .hero { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+    .hero-copy { max-width: 640px; }
+    h2 { margin: 0 0 8px; color: #f7f9fc; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+    .hero p, .card p, .status-detail { color: #aab5c4; font-size: 14px; line-height: 1.6; }
+    .hero p { margin: 0; }
+    .button, button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 10px 14px;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      background: #1a1f2e;
+      color: #f7f9fc;
+      font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button.primary { border-color: #2b7cf0; background: #2b7cf0; color: #fff; }
+    .button:hover, button:hover { border-color: #60a5fa; background: #242c3e; }
+    .button.primary:hover { background: #1f6de0; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 28px 0 10px; }
+    .section-heading h3 { margin: 0; color: #f7f9fc; font-size: 15px; font-weight: 700; }
+    .section-heading span { color: #7f8da1; font-size: 12px; }
+    .shortcut-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .card { display: flex; flex-direction: column; min-height: 198px; padding: 18px; border: 1px solid #334155; border-radius: 10px; background: #1a1f2e; }
+    .card h4 { margin: 0; color: #f7f9fc; font-size: 15px; font-weight: 700; }
+    .card p { margin: 7px 0 16px; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+    .card-actions a { color: #93c5fd; font-size: 12px; font-weight: 700; text-decoration: none; }
+    .card-actions a:hover { color: #dbeafe; text-decoration: underline; }
+    .status-card { padding: 0; overflow: hidden; border: 1px solid #334155; border-radius: 10px; background: #1a1f2e; }
+    .status-list { margin: 0; padding: 0; list-style: none; }
+    .status-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #263142; }
+    .status-row:last-child { border-bottom: 0; }
+    .status-dot { width: 7px; height: 7px; border-radius: 999px; background: #64748b; }
+    .status-dot.ready { background: #34d399; }
+    .status-title { display: block; color: #f7f9fc; font-size: 13px; font-weight: 700; }
+    .status-detail { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; }
+    .status-action { color: #93c5fd; font-size: 12px; font-weight: 700; text-decoration: none; }
+    .status-action:hover { color: #dbeafe; text-decoration: underline; }
+    details { margin-top: 14px; padding: 13px 16px; border: 1px solid #334155; border-radius: 9px; background: #111827; }
+    summary { color: #aab5c4; font-size: 13px; cursor: pointer; }
+    .maintenance-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .maintenance-actions button { min-height: 34px; color: #fecaca; font-size: 12px; }
+    .maintenance-actions button[hidden] { display: none; }
+    .footer { margin-top: 25px; color: #7f8da1; font-size: 12px; line-height: 1.5; }
+    .footer a { color: #93c5fd; font-weight: 700; text-decoration: none; }
+    @media (max-width: 760px) {
+      body { min-width: 0; }
+      .header-inner, main { width: min(100% - 32px, 960px); }
+      .hero { display: block; }
+      .hero .button { margin-top: 16px; }
+      .shortcut-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <img src="icons/icon48.png" alt="">
+      <div>
+        <p class="brand-kicker">TeamCrafters</p>
+        <h1>Team Builder Unleashed</h1>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="hero-copy">
+        <h2 id="pageTitle">Your Team Builder connection</h2>
+        <p><strong>New in 0.7:</strong> Team Builder Unleashed is now web-first. Make changes in the Studio; this extension keeps them ready for the next time you save your team in EA Team Builder.</p>
+      </div>
+      <a class="button primary" href="https://www.teamcrafters.net/team-builder-unleashed/cfb27" target="_blank" rel="noopener">Open CFB 27 studio</a>
+    </section>
+
+    <div class="section-heading"><h3>Choose what to work on</h3><span>Editing happens in the web studio.</span></div>
+    <section class="shortcut-grid" aria-label="Team Builder Unleashed shortcuts">
+      <article class="card">
+        <h4>Rosters &amp; players</h4>
+        <p>Import a roster, edit players, choose faces, and set player equipment.</p>
+        <div class="card-actions">
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/cfb27" target="_blank" rel="noopener">Open studio</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/roster-edit" target="_blank" rel="noopener">Player help</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/roster-import" target="_blank" rel="noopener">Import help</a>
+        </div>
+      </article>
+      <article class="card">
+        <h4>Stadiums &amp; mascots</h4>
+        <p>Find a stadium or mascot by name, select it, and leave it ready for your save.</p>
+        <div class="card-actions">
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/cfb27" target="_blank" rel="noopener">Open studio</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/stadiums" target="_blank" rel="noopener">Stadium help</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/mascots" target="_blank" rel="noopener">Mascot help</a>
+        </div>
+      </article>
+      <article class="card">
+        <h4>Prestige &amp; templates</h4>
+        <p>Set your school’s prestige ratings or save a setup you want to reuse later.</p>
+        <div class="card-actions">
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/cfb27" target="_blank" rel="noopener">Open studio</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/prestige-ratings" target="_blank" rel="noopener">Prestige help</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/templates" target="_blank" rel="noopener">Template help</a>
+        </div>
+      </article>
+      <article class="card">
+        <h4>Uniforms</h4>
+        <p>Choose uniform overrides in the Studio. Read the guide before saving because an override replaces your whole uniform set.</p>
+        <div class="card-actions">
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/cfb27" target="_blank" rel="noopener">Open studio</a>
+          <a href="https://www.teamcrafters.net/team-builder-unleashed/help/cfb27/uniforms" target="_blank" rel="noopener">Uniform help</a>
+        </div>
+      </article>
+    </section>
+
+    <div class="section-heading"><h3>Ready for your next save</h3><span>Refresh Team Builder after you make roster or template changes.</span></div>
+    <section class="status-card" aria-live="polite">
+      <ul id="statusList" class="status-list">
+        <li class="status-row"><span class="status-dot"></span><span><span class="status-title">Checking saved changes…</span></span></li>
+      </ul>
+    </section>
+    <details>
+      <summary>Clear a saved change</summary>
+      <div class="maintenance-actions">
+        <button id="clearRosterBtn" type="button" hidden>Remove saved roster</button>
+        <button id="clearSaveChangesBtn" type="button" hidden>Remove stadium, mascot, uniforms, and templates</button>
+      </div>
+    </details>
+    <p class="footer">Need a walkthrough? Visit the <a href="https://www.teamcrafters.net/team-builder-unleashed/help" target="_blank" rel="noopener">Team Builder Unleashed Help Center</a>. Built by TeamCrafters and not affiliated with or endorsed by EA.</p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
