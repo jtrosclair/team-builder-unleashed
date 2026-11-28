@@ -43,15 +43,14 @@ teams they create, as long as they can access Team Builder from a computer runni
 
 ## Install
 
-This isn't in the Chrome Web Store, so you load it manually. Takes about a minute.
+After the Chrome Web Store listing is published, install **Team Builder Unleashed**
+from that listing. Chrome updates store-installed extensions automatically.
+The extension appears in your toolbar; use the puzzle-piece icon to pin it.
 
-1. Download the latest release ZIP from the [Releases](../../releases) page.
-2. Unzip it into a new folder named `team-builder-unleashed-v0.7.1`.
-   Put that folder somewhere you won't delete by accident (not your Downloads folder).
-3. Open Chrome and go to `chrome://extensions`
-4. Turn on **Developer mode** (toggle, top-right).
-5. Click **Load unpacked** and select the folder you unzipped.
-6. The extension appears in your toolbar. (Click the puzzle-piece icon → pin it.)
+If you currently use an unpacked copy, copy or re-create any staged changes before
+switching. The store copy has a different extension ID, so Chrome does not transfer
+the unpacked copy's `chrome.storage.local` data to it. Remove the unpacked copy in
+`chrome://extensions` after confirming the store copy works.
 
 If the Studio or EA Team Builder was already open, reload those tabs.
 
@@ -341,6 +340,10 @@ for f in *.js; do node --check "$f"; done
 
 After editing, hit the reload icon on the extension's card in `chrome://extensions`, then reload
 any open TeamCrafters / Team Builder tabs. Editing files on disk does **not** auto-reload it.
+
+To build the Chrome Web Store ZIP, run `python3 tools/package-web-store.py`.
+The generated ZIP in `release/` contains the complete extension with `manifest.json`
+at its root. See [Web Store submission notes](WEB_STORE.md) for listing and update steps.
 
 The merge logic stays pure when given the bundled portrait catalog, so you can exercise it in Node
 against the bundled template:

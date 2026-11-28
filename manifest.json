@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "Team Builder Unleashed",
   "short_name": "TBU",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "author": "TeamCrafters",
-  "description": "Team Builder Unleashed by TeamCrafters connects the web studio to EA Sports College Football 27 Team Builder.",
+  "description": "Team Builder Unleashed by TeamCrafters connects the web studio to College Football 27 and Madden NFL 27 Team Builder.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -20,37 +20,46 @@
       "128": "icons/icon128.png"
     }
   },
-  "background": {
-    "service_worker": "background.js"
-  },
-  "permissions": ["alarms", "storage"],
-  "host_permissions": [
-    "https://www.ea.com/games/ea-sports-college-football/team-builder/*",
-    "https://www.teamcrafters.net/app/classic-rosters/*",
-    "https://teamcrafters.net/*",
-    "https://www.teamcrafters.net/*",
-    "https://api.github.com/*"
+  "permissions": [
+    "storage"
   ],
   "content_scripts": [
     {
       "matches": [
-        "https://www.ea.com/games/ea-sports-college-football/team-builder/*"
+        "https://www.ea.com/games/ea-sports-college-football/team-builder/*",
+        "https://www.ea.com/games/madden-nfl/team-builder/*"
       ],
-      "js": ["uniform-config.js", "inject.js"],
+      "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "uniform-config.js",
+        "inject.js"
+      ],
       "world": "MAIN",
       "run_at": "document_start"
     },
     {
       "matches": [
-        "https://www.ea.com/games/ea-sports-college-football/team-builder/*"
+        "https://www.ea.com/games/ea-sports-college-football/team-builder/*",
+        "https://www.ea.com/games/madden-nfl/team-builder/*"
       ],
-      "js": ["csv-import.js", "csv-export.js", "ea-bridge.js"],
+      "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "csv-import.js",
+        "csv-export.js",
+        "ea-bridge.js"
+      ],
       "world": "ISOLATED",
       "run_at": "document_start"
     },
     {
-      "matches": ["https://www.teamcrafters.net/app/classic-rosters/*"],
+      "matches": [
+        "https://www.teamcrafters.net/app/classic-rosters/*"
+      ],
       "js": [
+        "madden-game-data.js",
+        "game-context.js",
         "roster-merge.js",
         "csv-import.js",
         "csv-export.js",
@@ -61,8 +70,12 @@
       "run_at": "document_start"
     },
     {
-      "matches": ["https://www.teamcrafters.net/app/customTeams/*"],
+      "matches": [
+        "https://www.teamcrafters.net/app/customTeams/*"
+      ],
       "js": [
+        "madden-game-data.js",
+        "game-context.js",
         "roster-merge.js",
         "csv-import.js",
         "csv-export.js",
@@ -78,6 +91,8 @@
         "https://www.teamcrafters.net/app/teambuilder/CFB/*"
       ],
       "js": [
+        "madden-game-data.js",
+        "game-context.js",
         "roster-merge.js",
         "csv-import.js",
         "csv-export.js",
@@ -93,16 +108,13 @@
         "https://www.teamcrafters.net/team-builder-unleashed/",
         "https://www.teamcrafters.net/team-builder-unleashed/cfb27",
         "https://www.teamcrafters.net/team-builder-unleashed/cfb27/",
-        "http://localhost:3000/team-builder-unleashed",
-        "http://localhost:3000/team-builder-unleashed/",
-        "http://localhost:3000/team-builder-unleashed/cfb27",
-        "http://localhost:3000/team-builder-unleashed/cfb27/",
-        "http://localhost:3001/team-builder-unleashed",
-        "http://localhost:3001/team-builder-unleashed/",
-        "http://localhost:3001/team-builder-unleashed/cfb27",
-        "http://localhost:3001/team-builder-unleashed/cfb27/"
+        "https://www.teamcrafters.net/team-builder-unleashed/madden27",
+        "https://www.teamcrafters.net/team-builder-unleashed/madden27/"
       ],
       "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "remote-config.js",
         "roster-merge.js",
         "cfb27-position-ovr-calculator.js",
         "csv-import.js",
@@ -117,15 +129,12 @@
         "https://www.teamcrafters.net/cfb27/team-builder-unleashed",
         "https://www.teamcrafters.net/cfb27/team-builder-unleashed/",
         "https://www.teamcrafters.net/team-builder-unleashed/cfb27",
-        "https://www.teamcrafters.net/team-builder-unleashed/cfb27/",
-        "http://localhost/cfb27/team-builder-unleashed",
-        "http://localhost/cfb27/team-builder-unleashed/",
-        "http://localhost:3000/team-builder-unleashed/cfb27",
-        "http://localhost:3000/team-builder-unleashed/cfb27/",
-        "http://localhost:3001/team-builder-unleashed/cfb27",
-        "http://localhost:3001/team-builder-unleashed/cfb27/"
+        "https://www.teamcrafters.net/team-builder-unleashed/cfb27/"
       ],
-      "js": ["equipment-web-bridge.js"],
+      "js": [
+        "remote-config.js",
+        "equipment-web-bridge.js"
+      ],
       "world": "ISOLATED",
       "run_at": "document_start"
     }
@@ -135,15 +144,15 @@
       "resources": [
         "base-template/roster.json",
         "base-template/character_visuals.json",
-      "reference/portrait-catalog.json",
-      "reference/mascots.json",
-      "reference/stadiums.json",
-      "uniform-catalog.json"
+        "reference/portrait-catalog.json",
+        "reference/mascots.json",
+        "reference/stadiums.json",
+        "uniform-catalog.json",
+        "sample-roster.csv",
+        "games/madden27/*"
       ],
       "matches": [
-        "https://www.teamcrafters.net/*",
-        "http://localhost:3000/*",
-        "http://localhost:3001/*"
+        "https://www.teamcrafters.net/*"
       ]
     }
   ],

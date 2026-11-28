@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import fs from "node:fs";
+import remoteOptions from "../remote-config.js";
 import vm from "node:vm";
 
 const source = fs.readFileSync(
@@ -122,12 +123,13 @@ const uniformCatalog = {
   },
 };
 
-function harness(initialClipboard) {
+function harness(initialClipboard, config = remoteOptions.DEFAULTS) {
   let storage = { tcRosterClipboard: clone(initialClipboard) };
   let messageListener = null;
   let storageListener = null;
   const posted = [];
   const windowObject = {
+    TBURemoteOptions: { get: async () => clone(config), loadCatalog: async () => { throw new Error("Catalog fixture not provided"); } },
     location: { origin, pathname: "/team-builder-unleashed/cfb27" },
     addEventListener(type, listener) {
       if (type === "message") messageListener = listener;
@@ -256,6 +258,11 @@ assert.ok(
   ready.payload.capabilities.includes("player.appearance.bodyType.write"),
   "the studio advertises body-type appearance support",
 );
+assert.ok(
+  ready.payload.capabilities.includes("player.equipment.catalog.v2"),
+  "the studio advertises the expanded equipment slots",
+);
+assert.ok(ready.payload.capabilities.includes("player.equipment.remoteOptions.v1"));
 assert.ok(
   !ready.payload.capabilities.includes("uniforms.override"),
   "the studio does not advertise paused uniform importing",
@@ -414,6 +421,56 @@ test.dispatch(
 const rejected = await test.waitFor("TC_STUDIO_ERROR", "equipment");
 assert.equal(rejected.payload.code, "INVALID_PAYLOAD");
 assert.match(rejected.payload.message, /Appearance, not Equipment/);
+
+const expandedConfig = clone(remoteOptions.DEFAULTS);
+expandedConfig.equipment.editableSlotIds.push(150);
+const expanded = harness(clipboard(), expandedConfig);
+expanded.dispatch("TC_STUDIO_GET_WORKSPACE", {}, "expanded-read");
+const expandedWorkspace = await expanded.waitFor("TC_STUDIO_WORKSPACE", "expanded-read");
+const expandedLoadouts = JSON.parse(expanded.clipboard.visualsJson)["100"].loadouts;
+const expandedGear = expandedLoadouts.find((loadout) => loadout.loadoutCategory === 0);
+const newEquipment = [
+    [150, "Test_Future_Equipment"],
+  [95, "U_GENERIC_SHOESX_BLAPRI"],
+  [96, "U_GENERIC_SHOESX_BLAPRI"],
+  [128, "FaceGear_BalaclavaOverNose"],
+  [135, "GuardianCap_GuardianXT2"],
+  [140, "NeckWear_Turtleneck_Scrunched_Black"],
+];
+expandedGear.loadoutElements.push(
+  ...newEquipment.map(([slotType, itemAssetName]) => ({ slotType, itemAssetName })),
+);
+expanded.dispatch("TC_STUDIO_SAVE_PLAYER_EQUIPMENT", {
+  expectedRevision: expandedWorkspace.payload.revision,
+  patch: { playerId: "100", loadouts: expandedLoadouts },
+}, "expanded-save");
+const expandedSaved = await expanded.waitFor("TC_STUDIO_WORKSPACE", "expanded-save");
+const savedGear = JSON.parse(expanded.clipboard.visualsJson)["100"].loadouts[0].loadoutElements;
+for (const [slotType, itemAssetName] of newEquipment) {
+  assert.equal(savedGear.find((element) => element.slotType === slotType)?.itemAssetName, itemAssetName);
+}
+
+const clearedLoadouts = JSON.parse(expanded.clipboard.visualsJson)["100"].loadouts;
+clearedLoadouts[0].loadoutElements = clearedLoadouts[0].loadoutElements.filter(
+  (element) => !newEquipment.some(([slotType]) => slotType === element.slotType),
+);
+expanded.dispatch("TC_STUDIO_SAVE_PLAYER_EQUIPMENT", {
+  expectedRevision: expandedSaved.payload.revision,
+  patch: { playerId: "100", loadouts: clearedLoadouts },
+}, "expanded-clear");
+const expandedCleared = await expanded.waitFor("TC_STUDIO_WORKSPACE", "expanded-clear");
+assert.deepEqual(
+  JSON.parse(expanded.clipboard.visualsJson)["100"].loadouts[0].loadoutElements,
+  [{ slotType: 106, itemAssetName: "GearHelmet_Speed_Flex" }],
+);
+
+clearedLoadouts[0].loadoutElements.push({ slotType: 97, itemAssetName: "RetiredOverride" });
+expanded.dispatch("TC_STUDIO_SAVE_PLAYER_EQUIPMENT", {
+  expectedRevision: expandedCleared.payload.revision,
+  patch: { playerId: "100", loadouts: clearedLoadouts },
+}, "retired-slot");
+const retiredSlotError = await expanded.waitFor("TC_STUDIO_ERROR", "retired-slot");
+assert.equal(retiredSlotError.payload.code, "INVALID_PAYLOAD");
 
 const productionPayload = JSON.parse(
   fs.readFileSync(new URL("../test-5-uniforms.json", import.meta.url), "utf8"),

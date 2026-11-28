@@ -7,6 +7,10 @@
 (function () {
   "use strict";
 
+  const context = window.TBUGame;
+  const GAME = context?.game || "CFB27";
+  const isMadden = GAME === "MADDEN27";
+  const available = (feature) => !isMadden || context.status(feature) === "available";
   const NAMESPACE = "teamcrafters.studio";
   const BRIDGE_VERSION = 1;
   const PAGE_SOURCE = "teamcrafters-page";
@@ -16,6 +20,8 @@
     "/team-builder-unleashed/",
     "/team-builder-unleashed/cfb27",
     "/team-builder-unleashed/cfb27/",
+    "/team-builder-unleashed/madden27",
+    "/team-builder-unleashed/madden27/",
   ]);
   const ALLOWED_ORIGINS = new Set([
     "https://www.teamcrafters.net",
@@ -23,17 +29,12 @@
     "http://localhost:3001",
   ]);
   const MAX_REQUEST_ID_LENGTH = 128;
-  const ROSTER_KEY = "tcRosterClipboard";
-  const MASCOT_KEY = "tcMascotClipboard";
-  const STADIUM_KEY = "tcStadiumClipboard";
-  const UNIFORM_KEY = "tcUniformClipboard";
-  const SCHOOL_TEMPLATE_KEY = "tcSchoolTemplates";
+  const ROSTER_KEY = context?.keys.tcRosterClipboard || "tcRosterClipboard";
+  const MASCOT_KEY = context?.keys.tcMascotClipboard || "tcMascotClipboard";
+  const STADIUM_KEY = context?.keys.tcStadiumClipboard || "tcStadiumClipboard";
+  const UNIFORM_KEY = context?.keys.tcUniformClipboard || "tcUniformClipboard";
+  const SCHOOL_TEMPLATE_KEY = context?.keys.tcSchoolTemplates || "tcSchoolTemplates";
   const UNIFORM_IMPORT_ENABLED = false;
-  const EQUIPMENT_SLOT_IDS = new Set([
-    0, 2, 9, 10, 11, 12, 25, 26, 29, 30, 51, 54, 71, 72, 96, 97, 101, 106, 107,
-    108, 109, 110, 111, 114, 115, 116, 117, 118, 120, 121, 122, 124, 125, 127,
-    129, 142, 143,
-  ]);
   const BODY_TYPE_SLOT_ID = 129;
   const LEFT_CLEAT_SLOT_ID = 10;
   const RIGHT_CLEAT_SLOT_ID = 11;
@@ -290,10 +291,10 @@
     );
   }
 
-  function isEditableEquipmentElement(loadout, element) {
+  function isEditableEquipmentElement(loadout, element, slotIds) {
     return (
       Number(loadout.loadoutCategory) === 0 &&
-      EQUIPMENT_SLOT_IDS.has(element.slotType) &&
+      slotIds.has(element.slotType) &&
       element.slotType !== BODY_TYPE_SLOT_ID
     );
   }
@@ -305,7 +306,7 @@
     );
   }
 
-  function assertOnlyEquipmentChanged(currentLoadouts, nextLoadouts) {
+  function assertOnlyEquipmentChanged(currentLoadouts, nextLoadouts, slotIds) {
     if (
       !Array.isArray(currentLoadouts) ||
       currentLoadouts.length !== nextLoadouts.length
@@ -349,7 +350,7 @@
       for (const [slotType, currentElement] of currentBySlot) {
         const nextElement = nextBySlot.get(slotType);
         if (!nextElement) {
-          if (!isEditableEquipmentElement(currentLoadout, currentElement))
+          if (!isEditableEquipmentElement(currentLoadout, currentElement, slotIds))
             throw Object.assign(
               new Error(
                 "The equipment update changed a protected player setting.",
@@ -360,7 +361,7 @@
         }
         if (deepEqual(currentElement, nextElement)) continue;
         if (
-          !isEditableEquipmentElement(currentLoadout, currentElement) ||
+          !isEditableEquipmentElement(currentLoadout, currentElement, slotIds) ||
           !deepEqual(
             withoutKey(currentElement, "itemAssetName"),
             withoutKey(nextElement, "itemAssetName"),
@@ -377,7 +378,7 @@
       for (const [slotType, nextElement] of nextBySlot) {
         if (currentBySlot.has(slotType)) continue;
         if (
-          !isEditableEquipmentElement(nextLoadout, nextElement) ||
+          !isEditableEquipmentElement(nextLoadout, nextElement, slotIds) ||
           !hasOnlyElementKeys(nextElement)
         )
           throw Object.assign(
@@ -390,7 +391,15 @@
     }
   }
 
-  function savePlayerAppearance(payload) {
+  async function savePlayerAppearance(payload) {
+    if (isMadden && payload?.patch?.faceScan) {
+      const selection = payload.patch.faceScan;
+      const catalog = await context.readCatalog(selection.kind === "generic" ? "genericHeads" : "faceScans");
+      const match = catalog?.items?.some(row => row.portraitId === selection.portraitId &&
+        (selection.kind === "generic" ? row.recipe === selection.genericHeadName :
+          row.playerAssetName === selection.playerAssetName && row.genericHeadName === selection.genericHeadName));
+      if (!match) throw Object.assign(new Error("Choose a face from the Madden 27 catalog."), { code: "INVALID_PAYLOAD" });
+    }
     if (
       !isRecord(payload) ||
       typeof payload.expectedRevision !== "string" ||
@@ -421,7 +430,7 @@
           !safeInteger(patch.heightInches, 24, 120) ||
           !safeInteger(patch.weightLbs, 160, 400) ||
           !safeInteger(patch.homeTownState, 0, 50) ||
-          !safeInteger(patch.skinTone, 1, 8)
+          !safeInteger(patch.skinTone, isMadden ? 0 : 1, isMadden ? 255 : 8)
         ) {
           throw Object.assign(
             new Error("Check the player details and try again."),
@@ -536,7 +545,7 @@
       for (const element of loadout.loadoutElements) {
         if (
           !isRecord(element) ||
-          !safeInteger(element.slotType, 0, 200) ||
+          !safeInteger(element.slotType, 0, 254) ||
           (element.itemAssetName !== undefined &&
             (typeof element.itemAssetName !== "string" ||
               element.itemAssetName.length > 512 ||
@@ -564,46 +573,62 @@
         }),
       );
     }
-    return chrome.storage.local
-      .get([ROSTER_KEY, MASCOT_KEY, STADIUM_KEY])
-      .then(async (storage) => {
-        if (payload.expectedRevision !== (await revisionFor(storage)))
-          throw Object.assign(
-            new Error(
-              "The roster changed. Refresh it before saving equipment.",
-            ),
-            { code: "REVISION_CONFLICT" },
-          );
-        const clipboard = storage[ROSTER_KEY];
-        const { visuals, playerIds } = readPlayerMaps(clipboard);
-        const playerId = text(payload.patch.playerId);
-        const loadouts = safeEquipmentLoadouts(payload.patch.loadouts);
-        if (!playerIds.includes(playerId) || loadouts === null)
-          throw Object.assign(
-            new Error(
-              "The equipment selection is not valid. Please choose it again.",
-            ),
-            { code: "INVALID_PAYLOAD" },
-          );
-        if (
-          bodyLoadoutSignature(visuals[playerId].loadouts) !==
-          bodyLoadoutSignature(loadouts)
-        )
-          throw Object.assign(
-            new Error("Change body type from Appearance, not Equipment."),
-            { code: "INVALID_PAYLOAD" },
-          );
-        assertOnlyEquipmentChanged(visuals[playerId].loadouts, loadouts);
-        visuals[playerId].loadouts = loadouts;
-        await writeStudioWorkspace({
-          [ROSTER_KEY]: {
-            ...clipboard,
-            visualsJson: JSON.stringify(visuals),
-            equipmentEditedAt: new Date().toISOString(),
-          },
-        });
-        return getWorkspace();
+    if (!available("equipment")) return Promise.reject(Object.assign(new Error("Madden equipment is coming soon."), { code: "FEATURE_UNAVAILABLE" }));
+    return window.TBURemoteOptions.get().then(async (config) => {
+      const slotIds = new Set(config.equipment.editableSlotIds);
+      const storage = await chrome.storage.local.get([ROSTER_KEY, MASCOT_KEY, STADIUM_KEY]);
+      if (payload.expectedRevision !== (await revisionFor(storage)))
+        throw Object.assign(
+          new Error(
+            "The roster changed. Refresh it before saving equipment.",
+          ),
+          { code: "REVISION_CONFLICT" },
+        );
+      const clipboard = storage[ROSTER_KEY];
+      const { visuals, playerIds } = readPlayerMaps(clipboard);
+      const playerId = text(payload.patch.playerId);
+      const loadouts = safeEquipmentLoadouts(payload.patch.loadouts);
+      if (!playerIds.includes(playerId) || loadouts === null)
+        throw Object.assign(
+          new Error(
+            "The equipment selection is not valid. Please choose it again.",
+          ),
+          { code: "INVALID_PAYLOAD" },
+        );
+      if (
+        bodyLoadoutSignature(visuals[playerId].loadouts) !==
+        bodyLoadoutSignature(loadouts)
+      )
+        throw Object.assign(
+          new Error("Change body type from Appearance, not Equipment."),
+          { code: "INVALID_PAYLOAD" },
+        );
+      assertOnlyEquipmentChanged(visuals[playerId].loadouts, loadouts, slotIds);
+      if (isMadden) {
+        const manifest = await context.readCatalog("equipment");
+        const currentGear = visuals[playerId].loadouts.find(loadout => Number(loadout.loadoutCategory) === 0);
+        const nextGear = loadouts.find(loadout => Number(loadout.loadoutCategory) === 0);
+        await Promise.all((nextGear?.loadoutElements || []).filter(element => slotIds.has(element.slotType) &&
+          equipmentAssetForSlot(currentGear, element.slotType) !== element.itemAssetName).map(async element => {
+          const slot = manifest?.slots.find(slot => slot.slotId === element.slotType);
+          if (!slot) throw new Error("Choose equipment from the Madden catalog.");
+          const response = await fetch(chrome.runtime.getURL(`games/madden27/${slot.catalogUrl}`));
+          if (!response.ok) throw new Error("Madden equipment choices could not be checked.");
+          const catalog = await response.json();
+          if (catalog.game !== GAME || catalog.slotId !== element.slotType || !catalog.options?.some(option => option.itemAssetName === element.itemAssetName))
+            throw new Error("Choose equipment from the Madden catalog.");
+        }));
+      }
+      visuals[playerId].loadouts = loadouts;
+      await writeStudioWorkspace({
+        [ROSTER_KEY]: {
+          ...clipboard,
+          visualsJson: JSON.stringify(visuals),
+          equipmentEditedAt: new Date().toISOString(),
+        },
       });
+      return getWorkspace();
+    });
   }
 
   function safeMascot(value) {
@@ -723,7 +748,7 @@
   async function schoolTemplateState(storage) {
     const templates = safeSchoolTemplates(storage[SCHOOL_TEMPLATE_KEY]) || [];
     return {
-      game: "CFB27",
+      game: GAME,
       revision: await sha256(JSON.stringify(templates)),
       templates,
     };
@@ -795,7 +820,7 @@
     const storage = await chrome.storage.local.get(UNIFORM_KEY);
     const selection = uniformOverrideSelection(storage[UNIFORM_KEY]);
     return {
-      game: "CFB27",
+      game: GAME,
       revision: await sha256(JSON.stringify(selection)),
       selection,
     };
@@ -834,26 +859,14 @@
   }
 
   async function loadCatalogs() {
+    if (isMadden) {
+      const [mascots, stadiums] = await Promise.all([context.readCatalog("mascots"), context.readCatalog("stadiums")]);
+      return { mascots: mascots?.items || [], stadiums: stadiums?.items || [] };
+    }
     if (catalogsPromise) return catalogsPromise;
     catalogsPromise = Promise.all([
-      fetch(chrome.runtime.getURL("reference/mascots.json")).then(
-        (response) => {
-          if (!response.ok)
-            throw new Error(
-              `Mascot catalog request failed (${response.status}).`,
-            );
-          return response.json();
-        },
-      ),
-      fetch(chrome.runtime.getURL("reference/stadiums.json")).then(
-        (response) => {
-          if (!response.ok)
-            throw new Error(
-              `Stadium catalog request failed (${response.status}).`,
-            );
-          return response.json();
-        },
-      ),
+      window.TBURemoteOptions.loadCatalog("mascots", chrome.runtime.getURL("reference/mascots.json")),
+      window.TBURemoteOptions.loadCatalog("stadiums", chrome.runtime.getURL("reference/stadiums.json")),
     ])
       .then(([mascotRows, stadiumRows]) => {
         if (!Array.isArray(mascotRows) || !Array.isArray(stadiumRows))
@@ -877,10 +890,7 @@
           throw new Error("The Team Builder catalogs are empty.");
         return { mascots, stadiums };
       })
-      .catch((error) => {
-        catalogsPromise = null;
-        throw error;
-      });
+      .finally(() => { catalogsPromise = null; });
     return catalogsPromise;
   }
 
@@ -891,7 +901,7 @@
       STADIUM_KEY,
     ]);
     return {
-      game: "CFB27",
+      game: GAME,
       revision: await revisionFor(storage),
       roster: safeRoster(storage[ROSTER_KEY]),
     };
@@ -914,6 +924,7 @@
   }
 
   async function importRosterCsv(payload) {
+    if (!available("roster")) throw Object.assign(new Error("Madden roster importing is coming soon. The native Madden template is being prepared."), { code: "FEATURE_UNAVAILABLE" });
     if (
       !isRecord(payload) ||
       typeof payload.csv !== "string" ||
@@ -936,7 +947,7 @@
     const teamName = text(payload.teamName).slice(0, 120) || "Imported roster";
     const [portraitCatalog, baseRoster, baseVisuals] = await Promise.all([
       window.TCRosterMerge.loadPortraitCatalog(),
-      fetch(chrome.runtime.getURL("base-template/roster.json")).then(
+      fetch(chrome.runtime.getURL(context?.rosterPath || "base-template/roster.json")).then(
         (response) => {
           if (!response.ok)
             throw new Error(
@@ -945,7 +956,7 @@
           return response.json();
         },
       ),
-      fetch(chrome.runtime.getURL("base-template/character_visuals.json")).then(
+      fetch(chrome.runtime.getURL(context?.visualsPath || "base-template/character_visuals.json")).then(
         (response) => {
           if (!response.ok)
             throw new Error(
@@ -969,8 +980,11 @@
       baseVisuals,
       portraitCatalog,
     );
+    if (isMadden && stats.unplacedPlayers) throw Object.assign(new Error("This roster has more players than the Madden template can hold."), { code: "INVALID_ROSTER" });
     await writeStudioWorkspace({
       [ROSTER_KEY]: {
+        game: GAME,
+        templateId: context?.templateId,
         version: 2,
         teamName,
         displayName: `TeamCrafters: ${teamName}`,
@@ -1002,7 +1016,7 @@
       loadCatalogs(),
     ]);
     return {
-      game: "CFB27",
+      game: GAME,
       revision: await revisionFor(storage),
       mascot: safeMascot(storage[MASCOT_KEY]),
       stadium: safeStadium(storage[STADIUM_KEY]),
@@ -1043,6 +1057,8 @@
   }
 
   async function saveIdentity(payload) {
+    if (isMadden && ((payload?.patch?.stadium && !available("stadiums")) || (payload?.patch?.mascot && !available("mascots"))))
+      throw Object.assign(new Error("That Madden choice is coming soon."), { code: "FEATURE_UNAVAILABLE" });
     if (
       !isRecord(payload) ||
       typeof payload.expectedRevision !== "string" ||
@@ -1144,7 +1160,7 @@
     }
     void getWorkspace().then((workspace) =>
       post("TC_STUDIO_WORKSPACE_CHANGED", {
-        game: "CFB27",
+        game: GAME,
         revision: workspace.revision,
       }),
     );
@@ -1184,17 +1200,33 @@
         "player.appearance.bodyType.write",
         "player.equipment.read",
         "player.equipment.write",
+        "player.equipment.catalog.v2",
+        "player.equipment.remoteOptions.v1",
       ];
+      if (isMadden) {
+        for (let index = capabilities.length - 1; index >= 0; index--) {
+          const capability = capabilities[index];
+          if (capability.startsWith("schoolTemplates.") ||
+              (capability === "workspace.import" && !available("roster")) ||
+              (capability.startsWith("player.equipment.") && !available("equipment"))) capabilities.splice(index, 1);
+        }
+      }
       if (UNIFORM_IMPORT_ENABLED) capabilities.push("uniforms.override");
       post("TC_STUDIO_READY", {
         extensionVersion: chrome.runtime.getManifest().version,
-        supportedGames: ["CFB27"],
+        supportedGames: [GAME],
         capabilities,
       });
       return;
     }
 
     if (!message.requestId) return;
+    if ((message.payload?.game && message.payload.game !== GAME) || (isMadden && message.payload?.game !== GAME)) {
+      postError("UNSUPPORTED_GAME", "Choose the matching game Studio.", message.requestId); return;
+    }
+    if (isMadden && ["TC_STUDIO_GET_SCHOOL_TEMPLATES", "TC_STUDIO_SAVE_SCHOOL_TEMPLATES"].includes(message.type)) {
+      postError("FEATURE_UNAVAILABLE", "Madden has no prestige ratings.", message.requestId); return;
+    }
     const request =
       message.type === "TC_STUDIO_GET_WORKSPACE"
         ? getWorkspace().then((payload) =>

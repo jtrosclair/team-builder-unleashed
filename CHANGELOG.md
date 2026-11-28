@@ -1,9 +1,31 @@
+## 0.8.0 — Madden development integration
+
+- Added Madden Team Builder and Studio routes with separate local state.
+- Added a Madden-only development manifest and popup entry.
+- Shared CSV import format; native Madden templates and catalogs are installed from a validated extraction bundle.
+- No Madden prestige. Mascots remain hidden until support is verified.
+- Madden data is pending extraction; this development build is not a completed Madden release.
+
 # Changelog
 
-## Unreleased
+## v0.7.3 — 2026-11-01
+
+### Equipment
+
+- Support the expanded CFB 27 equipment catalog in the Studio, including balaclavas,
+  Guardian caps, turtlenecks, and the native left and right cleat color overrides.
+- Preserve protected appearance slots and retire the obsolete cleat override slot 97.
+- The October 29 facemask additions load from the Studio catalog without bundling
+  equipment images or choices in the extension.
+
+## v0.7.2 — 2026-09-25
 
 ### Changes
 
+- Prepare a Chrome Web Store package. Store installs now use Chrome's automatic updates
+  instead of checking GitHub Releases.
+- Limit extension permissions to local storage and the listed content-script sites.
+- Expose the bundled sample roster and uniform catalog to the Studio bridge.
 - Pause the extra uniform-slot workaround after EA's patch. The first five native uniform slots
   still work normally; attempting a sixth or later now opens an explanatory notice without
   changing the team.

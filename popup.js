@@ -13,72 +13,15 @@ const KEYS = {
   stadium: 'tcStadiumClipboard',
   templates: 'tcSchoolTemplates',
 };
+const MADDEN_KEYS = Object.fromEntries(Object.entries(KEYS).map(([name, key]) => [name, `${key}:MADDEN27`]));
+const ALL_KEYS = [...Object.values(KEYS), ...Object.values(MADDEN_KEYS)];
 const STUDIO_URL = 'https://www.teamcrafters.net/team-builder-unleashed/cfb27';
 const HELP_URL = 'https://www.teamcrafters.net/team-builder-unleashed/help';
-const updateManager = TeamBuilderUnleashedUpdates;
-
-function formatCheckedAt(timestamp) {
-  if (!timestamp) return 'Not checked yet.';
-  try {
-    return `Checked ${new Date(timestamp).toLocaleString()}.`;
-  } catch {
-    return 'Checked recently.';
-  }
-}
-
-function renderUpdate(state) {
-  const card = document.getElementById('updateStatus');
-  const label = document.getElementById('updateLabel');
-  const message = document.getElementById('updateText');
-  const link = document.getElementById('updateLink');
-  card.dataset.status = state?.status || 'unknown';
-  link.hidden = true;
-
-  if (!state || state.status === 'checking') {
-    label.textContent = 'Checking…';
-    message.textContent = 'Looking for the latest public release.';
-    return;
-  }
-
-  if (state.status === 'update-available') {
-    label.textContent = 'Update available';
-    message.textContent = `Version v${state.latestVersion} is ready. You have v${state.installedVersion}.`;
-    link.href = state.downloadUrl || state.releaseUrl;
-    link.textContent = state.downloadUrl ? 'Download update' : 'View release';
-    link.hidden = false;
-    return;
-  }
-
-  if (state.status === 'ahead') {
-    label.textContent = 'Newer build installed';
-    message.textContent = `You have v${state.installedVersion}; the latest public release is v${state.latestVersion}. ${formatCheckedAt(state.checkedAt)}`;
-    return;
-  }
-
-  if (state.status === 'up-to-date') {
-    label.textContent = 'Up to date';
-    message.textContent = `You have the latest public release (v${state.installedVersion}). ${formatCheckedAt(state.checkedAt)}`;
-    return;
-  }
-
-  label.textContent = 'Could not check';
-  message.textContent = state.lastError || 'No update result is available yet. Check your connection and try again.';
-}
-
-async function refreshUpdate(force = false) {
-  const button = document.getElementById('checkUpdateBtn');
-  button.disabled = true;
-  button.textContent = 'Checking…';
-  renderUpdate({ status: 'checking' });
-  try {
-    renderUpdate(await updateManager.checkForUpdates({ force }));
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Check now';
-  }
-}
+document.getElementById('installedVersion').textContent = `v${chrome.runtime.getManifest().version}`;
 
 function renderMaintenance(stored) {
+  document.getElementById("clearMaddenRosterBtn").hidden = !stored[MADDEN_KEYS.roster];
+  document.getElementById("clearMaddenSaveChangesBtn").hidden = ![MADDEN_KEYS.stadium, MADDEN_KEYS.mascot, MADDEN_KEYS.uniforms].some(key => stored[key]);
   const roster = stored[KEYS.roster];
   const uniforms = stored[KEYS.uniforms];
   const mascot = stored[KEYS.mascot];
@@ -98,6 +41,15 @@ document.getElementById('studioLink').addEventListener('click', (event) => {
   event.preventDefault();
   openTab(STUDIO_URL);
 });
+document.getElementById('maddenStudioLink').addEventListener('click', (event) => { event.preventDefault(); openTab('https://www.teamcrafters.net/team-builder-unleashed/madden27'); });
+document.getElementById('clearMaddenRosterBtn').addEventListener('click', async () => {
+  if (!confirm('Remove the saved Madden 27 roster? This does not change an EA team.')) return;
+  await chrome.storage.local.remove(MADDEN_KEYS.roster);
+});
+document.getElementById('clearMaddenSaveChangesBtn').addEventListener('click', async () => {
+  if (!confirm('Remove saved Madden 27 stadium, mascot, and uniform choices? This does not change an EA team.')) return;
+  await chrome.storage.local.remove([MADDEN_KEYS.stadium, MADDEN_KEYS.mascot, MADDEN_KEYS.uniforms]);
+});
 document.getElementById('helpLink').addEventListener('click', (event) => {
   event.preventDefault();
   openTab(HELP_URL);
@@ -113,20 +65,10 @@ document.getElementById('clearSaveChangesBtn').addEventListener('click', async (
   await chrome.storage.local.remove([KEYS.uniforms, KEYS.mascot, KEYS.stadium, KEYS.templates]);
 });
 
-chrome.storage.local.get(Object.values(KEYS), renderMaintenance);
+chrome.storage.local.get(ALL_KEYS, renderMaintenance);
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local') return;
-  if (Object.values(KEYS).some((key) => changes[key])) {
-    chrome.storage.local.get(Object.values(KEYS), renderMaintenance);
-  }
-  if (changes[updateManager.UPDATE_STATE_KEY]) {
-    renderUpdate(changes[updateManager.UPDATE_STATE_KEY].newValue || null);
+  if (ALL_KEYS.some((key) => changes[key])) {
+    chrome.storage.local.get(ALL_KEYS, renderMaintenance);
   }
 });
-
-document.getElementById('checkUpdateBtn').addEventListener('click', () => {
-  void refreshUpdate(true);
-});
-
-void updateManager.getUpdateState().then(renderUpdate);
-void refreshUpdate();

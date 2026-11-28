@@ -13,16 +13,18 @@
 // the page on request: the TeamCrafters roster clipboard, plus armed uniform, mascot, and stadium
 // choices. It also owns the explicit-copy handoff from an EA Team Builder preview page.
 (function () {
+  const context = window.TBUGame;
+  const isMadden = context?.isMadden;
   const PREVIEW_COPY_PAYLOAD = 'tc-team-builder-preview-copy-payload';
   const PREVIEW_COPY_RESULT = 'tc-team-builder-preview-copy-result';
   const PREVIEW_CSV_PAYLOAD = 'tc-team-builder-preview-csv-payload';
   const PREVIEW_CSV_RESULT = 'tc-team-builder-preview-csv-result';
-  const ROSTER_KEY = 'tcRosterClipboard';
-  const UNIFORM_KEY = 'tcUniformClipboard';
-  const MASCOT_KEY = 'tcMascotClipboard';
-  const STADIUM_KEY = 'tcStadiumClipboard';
-  const SCHOOL_TEMPLATE_KEY = 'tcSchoolTemplates';
-  const SAVE_SETTINGS_KEY = 'tcUnleashedSaveSettings';
+  const ROSTER_KEY = context?.keys.tcRosterClipboard || 'tcRosterClipboard';
+  const UNIFORM_KEY = context?.keys.tcUniformClipboard || 'tcUniformClipboard';
+  const MASCOT_KEY = context?.keys.tcMascotClipboard || 'tcMascotClipboard';
+  const STADIUM_KEY = context?.keys.tcStadiumClipboard || 'tcStadiumClipboard';
+  const SCHOOL_TEMPLATE_KEY = context?.keys.tcSchoolTemplates || 'tcSchoolTemplates';
+  const SAVE_SETTINGS_KEY = context?.keys.tcUnleashedSaveSettings || 'tcUnleashedSaveSettings';
   const UNIFORM_IMPORT_ENABLED = false;
   const MAX_JSON_BYTES = 5 * 1024 * 1024;
   const RELAYS = [
@@ -122,7 +124,7 @@
     }
     bar.replaceChildren();
     const brand = document.createElement('a');
-    brand.href = 'https://www.teamcrafters.net/team-builder-unleashed/cfb27';
+    brand.href = `https://www.teamcrafters.net/team-builder-unleashed/${context?.code || 'cfb27'}`;
     brand.target = '_blank';
     brand.rel = 'noopener';
     brand.textContent = 'Team Builder Unleashed';
@@ -224,6 +226,7 @@
   }
 
   window.addEventListener(PREVIEW_COPY_PAYLOAD, (event) => {
+    if (isMadden && context.status('roster') !== 'available') { emitPreviewResult({ ok: false, error: 'Madden roster importing is coming soon.' }); return; }
     const parsed = readPreviewCapture(event.detail);
     if (parsed.error) {
       emitPreviewResult({ ok: false, error: parsed.error });
@@ -243,8 +246,10 @@
         copiedAt: new Date().toISOString(),
         playerCount,
         stats: { copiedFromTeamBuilder: true },
-        rosterUrl: 'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-roster.json',
-        visualsUrl: 'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-character_visuals.json',
+        game: context?.game || 'CFB27',
+        templateId: context?.templateId,
+        rosterUrl: context?.rosterUrl || 'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-roster.json',
+        visualsUrl: context?.visualsUrl || 'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-character_visuals.json',
         rosterJson: capture.rosterJson,
         visualsJson: capture.visualsJson,
       },

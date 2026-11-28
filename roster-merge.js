@@ -18,6 +18,7 @@
 // later serves to EA's own preset loader. Slots we don't fill keep the template's filler player,
 // so the preset is always a valid full 85-man roster.
 (function () {
+  const context = window.TBUGame;
   // abbreviation (TeamCrafters column) -> EA wire suffix (PLYR_<suffix>), from teamcrafters'
   // app/app/customTeams/[customTeamId]/statsDictionary.ts.
   const EA_WIRE_SUFFIX_BY_MODERN_KEY = {
@@ -41,17 +42,18 @@
   // Sentinel asset URLs the injected EA preset points at. They look like real EA CDN asset URLs
   // (so EA's loader fetches them normally) but carry a "_teamcrafters.json" marker that inject.js
   // recognizes and answers with our stored roster/visuals instead of hitting the network.
-  const ROSTER_URL =
+  const ROSTER_URL = context?.rosterUrl ||
     'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-roster.json';
-  const VISUALS_URL =
+  const VISUALS_URL = context?.visualsUrl ||
     'https://cdn.mcr.ea.com/303/teamcrafters/files/tu1-2c74c88433_teamcrafters.json/0-applicationjson-character_visuals.json';
 
   // Exact Team Builder portraits need both their roster ID and the paired character-visuals
   // recipe/complexion. The catalog covers the full EA set, not only the four skin-tone fallbacks.
-  const PORTRAIT_CATALOG_PATH = 'reference/portrait-catalog.json';
+  const PORTRAIT_CATALOG_PATH = context?.portraitPath || 'reference/portrait-catalog.json';
   let portraitCatalogPromise = null;
 
   function loadPortraitCatalog() {
+    if (context?.isMadden && !context.portraitPath) return Promise.reject(new Error('Madden portrait pairings are coming soon.'));
     if (!portraitCatalogPromise) {
       const url = chrome.runtime.getURL(PORTRAIT_CATALOG_PATH);
       portraitCatalogPromise = fetch(url).then(async (res) => {
@@ -142,7 +144,7 @@
       schemaVersion: 1,
       source: {
         kind: 'custom-team',
-        game: 'CFB27',
+        game: context?.game || 'CFB27',
         teamName,
         sourceUrl: typeof source.sourceUrl === 'string' ? source.sourceUrl : null,
       },

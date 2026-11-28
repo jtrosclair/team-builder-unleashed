@@ -31,9 +31,11 @@
 // It ALSO intercepts one upload (see "uniform replacement" below) — the only place this extension
 // changes what gets written to EA rather than what gets read from it.
 (function () {
+  const context = window.TBUGame;
+  const isMadden = context?.isMadden;
   // The Cupcake preset — its id becomes the loaded roster's templateId, and our bundled base
   // template IS Cupcake, so this is the id our roster is valid against.
-  const CUPCAKE_PRESET_ID = 1238;
+  const CUPCAKE_PRESET_ID = context?.templateId ?? (isMadden ? null : 1238);
 
   // === Advanced uniform-placement range extension =========================================
   // The uniform editor renders its placement controls inside this Angular component. Four of
@@ -114,10 +116,10 @@
   // time — nothing modified is ever uploaded without the user clicking the button. The countdown
   // below defaults to sending the payload UNCHANGED, never to applying our edit. With nothing
   // armed the request isn't touched at all.
-  const UPLOAD_HOST = 'mcr-prod-268.s3.us-west-2.amazonaws.com';
+  const UPLOAD_HOST = isMadden ? context.data?.native?.uploadHost : 'mcr-prod-268.s3.us-west-2.amazonaws.com';
   const UPLOAD_PATTERN = /nonce-primary\.json/;
 
-  const TEAM_BUILDER_PREVIEW_PATH = /^\/games\/ea-sports-college-football\/team-builder\/preview\/[^/]+\/?$/;
+  const TEAM_BUILDER_PREVIEW_PATH = isMadden ? /^\/games\/madden-nfl\/team-builder\/preview\/[^/]+\/?$/ : /^\/games\/ea-sports-college-football\/team-builder\/preview\/[^/]+\/?$/;
   const PREVIEW_COPY_CONTROL = 'data-teamcrafters-preview-copy';
   const PREVIEW_CSV_REQUEST = 'tc-team-builder-preview-csv-request';
   const PREVIEW_CSV_PAYLOAD = 'tc-team-builder-preview-csv-payload';
@@ -1213,7 +1215,8 @@
       throw new Error('Could not find teamData.frostbiteData.stadiumRecipe in this save.');
     }
     teamInfos.STADIUM_ID = stadiumId;
-    stadiumRecipe.assetName = `${stadiumId}_stadium_recipe`;
+    if (isMadden && !stadium.recipeAssetName) throw new Error('This Madden stadium has no verified recipe.');
+    stadiumRecipe.assetName = isMadden ? stadium.recipeAssetName : `${stadiumId}_stadium_recipe`;
     return JSON.stringify(payload);
   }
 
@@ -1359,7 +1362,7 @@
     return new Promise((resolve) => {
       function onResponse(e) {
         window.removeEventListener('tc-roster-clipboard-response', onResponse);
-        resolve(e.detail);
+        resolve(isMadden && e.detail?.game !== 'MADDEN27' ? null : e.detail);
       }
       window.addEventListener('tc-roster-clipboard-response', onResponse);
       window.dispatchEvent(new CustomEvent('tc-roster-clipboard-request'));
@@ -1380,6 +1383,7 @@
 
   // The armed mascot, picked from the bundled reference list on the options page.
   function getArmedMascot() {
+    if (isMadden && context.status('mascots') !== 'available') return Promise.resolve(null);
     return new Promise((resolve) => {
       function onResponse(e) {
         window.removeEventListener('tc-mascot-clipboard-response', onResponse);
@@ -1392,6 +1396,7 @@
 
   // The armed stadium, picked from the bundled reference list on the options page.
   function getArmedStadium() {
+    if (isMadden && context.status('stadiums') !== 'available') return Promise.resolve(null);
     return new Promise((resolve) => {
       function onResponse(e) {
         window.removeEventListener('tc-stadium-clipboard-response', onResponse);
@@ -1434,7 +1439,7 @@
   function classify(url) {
     if (!url) return null;
     if (url.includes('template_rosters')) return 'template';
-    if (url.includes('my_school_templates.json')) return 'school-templates';
+    if (!isMadden && url.includes('my_school_templates.json')) return 'school-templates';
     if (url.includes('plyr-gen-names')) return 'namepool';
     if (url.includes('_teamcrafters.json')) {
       if (url.includes('-character_visuals.json')) return 'visuals';
@@ -1448,9 +1453,11 @@
   // by display name if the id ever changes; if neither is found, appends as a last resort.
   function applyPreset(list, stored) {
     if (!Array.isArray(list)) return list;
+    if (isMadden && (context.status('roster') !== 'available' || !Number.isInteger(CUPCAKE_PRESET_ID) || stored?.game !== 'MADDEN27')) return list;
     const idx = list.findIndex(
-      (p) => p && (p.id === CUPCAKE_PRESET_ID || String(p.displayName).toLowerCase() === 'cupcake')
+      (p) => p && (p.id === CUPCAKE_PRESET_ID || (!isMadden && String(p.displayName).toLowerCase() === 'cupcake'))
     );
+    if (isMadden && idx < 0) return list;
     const entry = {
       id: idx >= 0 ? list[idx].id : CUPCAKE_PRESET_ID,
       displayName: stored.displayName,
@@ -1522,7 +1529,7 @@
       try {
         const payload = await real.clone().json();
         capturePreviewRoster(payload);
-        const removed = removeInsertedUniforms(payload);
+        const removed = isMadden ? { items: 0 } : removeInsertedUniforms(payload);
         if (removed.items) console.info('[TeamCrafters] removed prior imported uniform parts:', removed);
         return jsonResponse(JSON.stringify(payload));
       } catch {
@@ -1642,7 +1649,7 @@
         .then((response) => response.json())
         .then((payload) => {
           capturePreviewRoster(payload);
-          const removed = removeInsertedUniforms(payload);
+          const removed = isMadden ? { items: 0 } : removeInsertedUniforms(payload);
           if (removed.items) console.info('[TeamCrafters] removed prior imported uniform parts:', removed);
           synthesize(xhr, info.url, JSON.stringify(payload));
         })

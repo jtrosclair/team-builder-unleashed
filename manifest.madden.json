@@ -1,0 +1,88 @@
+{
+  "manifest_version": 3,
+  "name": "Team Builder Unleashed \u2014 Madden development",
+  "short_name": "TBU Madden",
+  "version": "0.8.0",
+  "author": "TeamCrafters",
+  "description": "Team Builder Unleashed by TeamCrafters connects the web studio to College Football 27 and Madden NFL 27 Team Builder.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.ea.com/games/madden-nfl/team-builder/*"
+      ],
+      "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "uniform-config.js",
+        "inject.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.ea.com/games/madden-nfl/team-builder/*"
+      ],
+      "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "csv-import.js",
+        "csv-export.js",
+        "ea-bridge.js"
+      ],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.teamcrafters.net/team-builder-unleashed/madden27",
+        "https://www.teamcrafters.net/team-builder-unleashed/madden27/"
+      ],
+      "js": [
+        "madden-game-data.js",
+        "game-context.js",
+        "remote-config.js",
+        "roster-merge.js",
+        "cfb27-position-ovr-calculator.js",
+        "csv-import.js",
+        "uniform-build.js",
+        "studio-web-bridge.js"
+      ],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sample-roster.csv",
+        "games/madden27/*"
+      ],
+      "matches": [
+        "https://www.teamcrafters.net/*"
+      ]
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}
